@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Duku Growth Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    :root {
+      --bg: #020617;
+      --panel-bg: #020617;
+      --card-bg: #0b1120;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.18);
+      --text-main: #e5e7eb;
+      --text-soft: #9ca3af;
+      --border-soft: rgba(148, 163, 184, 0.45);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at top, #1f2937 0, #020617 55%);
+    }
+
+    .app {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 18px 16px 32px;
+    }
+
+    .topbar {
+      border-radius: 16px;
+      padding: 16px 18px;
+      background:
+        radial-gradient(circle at top left, rgba(56, 189, 248, 0.2), transparent 55%),
+        radial-gradient(circle at bottom right, rgba(96, 165, 250, 0.25), transparent 60%),
+        var(--panel-bg);
+      border: 1px solid var(--border-soft);
+      box-shadow:
+        0 24px 50px -18px rgba(15, 23, 42, 0.9),
+        0 0 0 1px rgba(30, 64, 175, 0.4);
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .topbar-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .topbar-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-soft);
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(191, 219, 254, 0.7);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.3), rgba(129, 140, 248, 0.4));
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .nav-tabs {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tab-btn {
+      position: relative;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      padding: 6px 14px;
+      font-size: 0.82rem;
+      color: var(--text-soft);
+      background: rgba(15, 23, 42, 0.9);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tab-btn span.dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.7);
+    }
+
+    .tab-btn.active {
+      color: #e5e7eb;
+      border-color: rgba(96, 165, 250, 0.9);
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.8), rgba(79, 70, 229, 0.9));
+      box-shadow: 0 12px 30px -12px rgba(37, 99, 235, 0.8);
+    }
+
+    .tab-btn.active span.dot {
+      background: #facc15;
+      box-shadow: 0 0 10px rgba(250, 204, 21, 0.9);
+    }
+
+    .panel {
+      display: none;
+      margin-top: 18px;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .panel-card {
+      border-radius: 18px;
+      padding: 18px 18px 20px;
+      background:
+        radial-gradient(circle at top, var(--accent-soft), transparent 60%),
+        var(--card-bg);
+      border: 1px solid var(--border-soft);
+      box-shadow:
+        0 22px 45px -18px rgba(15, 23, 42, 0.9),
+        inset 0 0 0 1px rgba(15, 23, 42, 0.9);
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .panel-header h2 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .panel-header p {
+      margin: 3px 0 0;
+      font-size: 0.82rem;
+      color: var(--text-soft);
+      max-width: 420px;
+    }
+
+    .charts-grid {
+      display: grid;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .chart-card {
+      padding: 10px 10px 4px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: radial-gradient(circle at top, rgba(15, 23, 42, 0.7), rgba(15, 23, 42, 0.95));
+    }
+
+    .chart-card h3 {
+      margin: 0 0 6px;
+      font-size: 0.86rem;
+      font-weight: 500;
+      color: #e5e7eb;
+    }
+
+    canvas {
+      width: 100% !important;
+      height: 260px !important;
+    }
+
+    @media (min-width: 900px) {
+      .charts-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      canvas {
+        height: 260px !important;
+      }
+    }
+
+    .data-grid {
+      display: grid;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    @media (min-width: 900px) {
+      .data-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .table-card {
+      padding: 10px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    .table-card h3 {
+      margin: 0 0 6px;
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: #e5e7eb;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+    }
+
+    th, td {
+      padding: 4px 6px;
+      text-align: left;
+    }
+
+    th {
+      border-bottom: 1px solid rgba(148, 163, 184, 0.6);
+      color: #cbd5f5;
+      font-weight: 500;
+    }
+
+    tbody tr:nth-child(odd) {
+      background: rgba(15, 23, 42, 0.7);
+    }
+
+    tbody tr:nth-child(even) {
+      background: rgba(15, 23, 42, 0.95);
+    }
+
+    td.value-cell {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div>
+        <div class="topbar-title">Duku Growth Dashboard</div>
+        <div class="topbar-subtitle">
+          Summary of leaf, height, stem diameter, leaf area, and root weight for each treatment.
+        </div>
+        <nav class="nav-tabs">
+          <button class="tab-btn active" data-target="leaves">
+            <span class="dot"></span> Leaf number
+          </button>
+          <button class="tab-btn" data-target="height">
+            <span class="dot"></span> Plant height
+          </button>
+          <button class="tab-btn" data-target="diameter">
+            <span class="dot"></span> Stem diameter
+          </button>
+          <button class="tab-btn" data-target="leafArea">
+            <span class="dot"></span> Leaf area
+          </button>
+          <button class="tab-btn" data-target="rootWeight">
+            <span class="dot"></span> Root weight
+          </button>
+        </nav>
+      </div>
+      <div class="badge">Field experiment data</div>
+    </header>
+
+    <!-- Leaf number panel -->
+    <section id="panel-leaves" class="panel active">
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2>Number of Duku Leaves</h2>
+            <p>
+              Mean number of leaves per treatment. Left: detailed per treatment row (e.g. PU2-1). Right: summary per treatment (Z1, PU2, PU3, PB2, PB3).
+            </p>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="chart-card">
+            <h3>By treatment rows (detailed)</h3>
+            <canvas id="chart-leaves-detailed"></canvas>
+          </div>
+          <div class="chart-card">
+            <h3>By treatment (summary)</h3>
+            <canvas id="chart-leaves-summary"></canvas>
+          </div>
+        </div>
+
+        <div class="data-grid">
+          <div class="table-card">
+            <h3>Data by treatment rows</h3>
+            <table id="table-leaves-detailed"></table>
+          </div>
+          <div class="table-card">
+            <h3>Data by treatment</h3>
+            <table id="table-leaves-summary"></table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Plant height panel -->
+    <section id="panel-height" class="panel">
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2>Duku Plant Height (cm)</h2>
+            <p>
+              Mean plant height (cm). Detailed chart shows each treatment row, summary chart groups by main treatment.
+            </p>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="chart-card">
+            <h3>By treatment rows (detailed)</h3>
+            <canvas id="chart-height-detailed"></canvas>
+          </div>
+          <div class="chart-card">
+            <h3>By treatment (summary)</h3>
+            <canvas id="chart-height-summary"></canvas>
+          </div>
+        </div>
+
+        <div class="data-grid">
+          <div class="table-card">
+            <h3>Data by treatment rows</h3>
+            <table id="table-height-detailed"></table>
+          </div>
+          <div class="table-card">
+            <h3>Data by treatment</h3>
+            <table id="table-height-summary"></table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stem diameter panel -->
+    <section id="panel-diameter" class="panel">
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2>Duku Stem Diameter (cm)</h2>
+            <p>
+              Mean stem diameter (cm). Detailed chart shows three rows for U3 and two for PU2; summary chart aggregates by treatment.
+            </p>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="chart-card">
+            <h3>By treatment rows (detailed)</h3>
+            <canvas id="chart-diameter-detailed"></canvas>
+          </div>
+          <div class="chart-card">
+            <h3>By treatment (summary)</h3>
+            <canvas id="chart-diameter-summary"></canvas>
+          </div>
+        </div>
+
+        <div class="data-grid">
+          <div class="table-card">
+            <h3>Data by treatment rows</h3>
+            <table id="table-diameter-detailed"></table>
+          </div>
+          <div class="table-card">
+            <h3>Data by treatment</h3>
+            <table id="table-diameter-summary"></table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Leaf area panel -->
+    <section id="panel-leafArea" class="panel">
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2>Duku Leaf Area (cm²)</h2>
+            <p>
+              Mean leaf area (cm²). Detailed chart shows each measurement row; summary chart aggregates by treatment.
+            </p>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="chart-card">
+            <h3>By treatment rows (detailed)</h3>
+            <canvas id="chart-area-detailed"></canvas>
+          </div>
+          <div class="chart-card">
+            <h3>By treatment (summary)</h3>
+            <canvas id="chart-area-summary"></canvas>
+          </div>
+        </div>
+
+        <div class="data-grid">
+          <div class="table-card">
+            <h3>Data by treatment rows</h3>
+            <table id="table-area-detailed"></table>
+          </div>
+          <div class="table-card">
+            <h3>Data by treatment</h3>
+            <table id="table-area-summary"></table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Root weight panel -->
+    <section id="panel-rootWeight" class="panel">
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2>Duku Root Weight (g)</h2>
+            <p>
+              Mean root weight (g). Detailed chart includes three rows for U3 and two for U2; summary chart groups by treatment.
+            </p>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="chart-card">
+            <h3>By treatment rows (detailed)</h3>
+            <canvas id="chart-root-detailed"></canvas>
+          </div>
+          <div class="chart-card">
+            <h3>By treatment (summary)</h3>
+            <canvas id="chart-root-summary"></canvas>
+          </div>
+        </div>
+
+        <div class="data-grid">
+          <div class="table-card">
+            <h3>Data by treatment rows</h3>
+            <table id="table-root-detailed"></table>
+          </div>
+          <div class="table-card">
+            <h3>Data by treatment</h3>
+            <table id="table-root-summary"></table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    // ----- Data -----
+    const dashboardConfig = {
+      leaves: {
+        unit: "leaves",
+        yLabel: "Mean number of leaves",
+        detailed: {
+          labels: ["Z1", "PU2-1", "PU2-2", "PU3-1", "PU3-2", "PU3-3", "PB2", "PB3"],
+          values: [4.165, 3.0825, 2.3325, 2.25, 1.575, 1.4975, 3.165, 3.165],
+          valueDecimals: 3
+        },
+        summary: {
+          labels: ["Z1", "PU2", "PU3", "PB2", "PB3"],
+          values: [4.165, 3.0825, 2.25, 3.165, 3.165],
+          valueDecimals: 3
+        },
+        canvases: {
+          detailed: "chart-leaves-detailed",
+          summary: "chart-leaves-summary"
+        },
+        tables: {
+          detailed: "table-leaves-detailed",
+          summary: "table-leaves-summary"
+        }
+      },
+      height: {
+        unit: "cm",
+        yLabel: "Mean plant height (cm)",
+        detailed: {
+          labels: ["Z1", "PU2-1", "PU2-2", "PU3-1", "PU3-2", "PU3-3", "PB2", "PB3"],
+          values: [12.66, 10.6825, 8.1075, 9.61, 7.135, 6.125, 9.6225, 9.4075],
+          valueDecimals: 2
+        },
+        summary: {
+          labels: ["Z1", "PU2", "PU3", "PB2", "PB3"],
+          values: [12.66, 10.6825, 9.61, 9.6225, 9.4075],
+          valueDecimals: 2
+        },
+        canvases: {
+          detailed: "chart-height-detailed",
+          summary: "chart-height-summary"
+        },
+        tables: {
+          detailed: "table-height-detailed",
+          summary: "table-height-summary"
+        }
+      },
+      diameter: {
+        unit: "cm",
+        yLabel: "Mean stem diameter (cm)",
+        detailed: {
+          labels: ["Z1", "PU2-1", "PU2-2", "U3-1", "U3-2", "U3-3", "B2", "B3"],
+          values: [0.4425, 0.3625, 0.2575, 0.365, 0.29, 0.21, 0.4275, 0.415],
+          valueDecimals: 3
+        },
+        summary: {
+          labels: ["Z1", "PU2", "U3", "B2", "B3"],
+          values: [0.4425, 0.3625, 0.365, 0.4275, 0.415],
+          valueDecimals: 3
+        },
+        canvases: {
+          detailed: "chart-diameter-detailed",
+          summary: "chart-diameter-summary"
+        },
+        tables: {
+          detailed: "table-diameter-detailed",
+          summary: "table-diameter-summary"
+        }
+      },
+      leafArea: {
+        unit: "cm²",
+        yLabel: "Mean leaf area (cm²)",
+        detailed: {
+          labels: ["Z1", "U2-1", "U2-2", "U3-1", "U3-2", "U3-3", "B2", "B3"],
+          values: [68.9425, 38.7675, 16.0925, 33.365, 8.2775, 5.4425, 44.2175, 44.4175],
+          valueDecimals: 2
+        },
+        summary: {
+          labels: ["Z1", "U2", "U3", "B2", "B3"],
+          values: [68.9425, 38.7675, 33.365, 44.2175, 44.4175],
+          valueDecimals: 2
+        },
+        canvases: {
+          detailed: "chart-area-detailed",
+          summary: "chart-area-summary"
+        },
+        tables: {
+          detailed: "table-area-detailed",
+          summary: "table-area-summary"
+        }
+      },
+      rootWeight: {
+        unit: "g",
+        yLabel: "Mean root weight (g)",
+        detailed: {
+          labels: ["Z1", "U2-1", "U2-2", "U3-1", "U3-2", "U3-3", "B2", "B3"],
+          values: [1.125, 0.575, 0.25, 0.325, 0.15, 0.1, 0.975, 0.925],
+          valueDecimals: 3
+        },
+        summary: {
+          labels: ["Z1", "U2", "U3", "B2", "B3"],
+          values: [1.125, 0.575, 0.325, 0.975, 0.925],
+          valueDecimals: 3
+        },
+        canvases: {
+          detailed: "chart-root-detailed",
+          summary: "chart-root-summary"
+        },
+        tables: {
+          detailed: "table-root-detailed",
+          summary: "table-root-summary"
+        }
+      }
+    };
+
+    // ----- Plugin to draw labels above bars -----
+    const valueLabelPlugin = {
+      id: "valueLabelPlugin",
+      afterDatasetsDraw(chart) {
+        const { ctx } = chart;
+        const dataset = chart.data.datasets[0];
+        const meta = chart.getDatasetMeta(0);
+        const decimals = dataset.valueDecimals ?? 2;
+
+        ctx.save();
+        ctx.font = "11px system-ui";
+        ctx.fillStyle = "#e5e7eb";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+
+        meta.data.forEach((bar, index) => {
+          const value = dataset.data[index];
+          const x = bar.x;
+          const y = bar.y - 4;
+          ctx.fillText(value.toFixed(decimals), x, y);
+        });
+
+        ctx.restore();
+      }
+    };
+
+    // ----- Helpers -----
+    function createGradient(ctx) {
+      const gradient = ctx.createLinearGradient(0, 0, 0, 260);
+      gradient.addColorStop(0, "rgba(56, 189, 248, 0.98)");
+      gradient.addColorStop(0.5, "rgba(96, 165, 250, 0.96)");
+      gradient.addColorStop(1, "rgba(129, 140, 248, 0.94)");
+      return gradient;
+    }
+
+    function createBarChart(canvasId, labels, values, yLabel, unit, valueDecimals) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const gradient = createGradient(ctx);
+
+      return new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: yLabel,
+              data: values,
+              valueDecimals,
+              backgroundColor: gradient,
+              borderColor: "rgba(15, 23, 42, 0.95)",
+              borderWidth: 1,
+              borderRadius: 12,
+              hoverBorderWidth: 2,
+              hoverBorderColor: "#facc15"
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: {
+            padding: { top: 10, right: 10, left: 6, bottom: 4 }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: "rgba(15, 23, 42, 0.97)",
+              borderColor: "rgba(148, 163, 184, 0.9)",
+              borderWidth: 1,
+              padding: 8,
+              titleFont: { size: 11, weight: "600" },
+              bodyFont: { size: 11 },
+              callbacks: {
+                label: (ctx) => {
+                  const val = ctx.parsed.y;
+                  return `  ${val.toFixed(Math.max(3, valueDecimals))}${unit ? " " + unit : ""}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: "#e5e7eb", font: { size: 11 } }
+            },
+            y: {
+              beginAtZero: true,
+              grid: { color: "rgba(148, 163, 184, 0.35)" },
+              ticks: { color: "#d1d5db", font: { size: 11 } },
+              title: {
+                display: true,
+                text: yLabel,
+                color: "#9ca3af",
+                font: { size: 11, weight: "500" }
+              }
+            }
+          },
+          animation: { duration: 1000, easing: "easeOutQuart" }
+        },
+        plugins: [valueLabelPlugin]
+      });
+    }
+
+    function renderTable(tableId, labels, values, unit, decimals) {
+      const table = document.getElementById(tableId);
+      if (!table) return;
+      let html = "<thead><tr><th>Treatment</th><th class='value-cell'>Mean " +
+                 (unit ? `(${unit})` : "") + "</th></tr></thead><tbody>";
+      labels.forEach((label, i) => {
+        html += `<tr><td>${label}</td><td class="value-cell">${values[i].toFixed(decimals)}</td></tr>`;
+      });
+      html += "</tbody>";
+      table.innerHTML = html;
+    }
+
+    // ----- Build all charts & tables -----
+    for (const [key, cfg] of Object.entries(dashboardConfig)) {
+      // detailed
+      createBarChart(
+        cfg.canvases.detailed,
+        cfg.detailed.labels,
+        cfg.detailed.values,
+        cfg.yLabel,
+        cfg.unit,
+        cfg.detailed.valueDecimals
+      );
+      renderTable(
+        cfg.tables.detailed,
+        cfg.detailed.labels,
+        cfg.detailed.values,
+        cfg.unit,
+        cfg.detailed.valueDecimals
+      );
+
+      // summary
+      createBarChart(
+        cfg.canvases.summary,
+        cfg.summary.labels,
+        cfg.summary.values,
+        cfg.yLabel,
+        cfg.unit,
+        cfg.summary.valueDecimals
+      );
+      renderTable(
+        cfg.tables.summary,
+        cfg.summary.labels,
+        cfg.summary.values,
+        cfg.unit,
+        cfg.summary.valueDecimals
+      );
+    }
+
+    // ----- Tabs behaviour -----
+    const tabButtons = document.querySelectorAll(".tab-btn");
+    const panels = document.querySelectorAll(".panel");
+
+    tabButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.target;
+        tabButtons.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+
+        panels.forEach(p => {
+          p.classList.toggle("active", p.id === "panel-" + target);
+        });
+      });
+    });
+  </script>
+</body>
+</html>
